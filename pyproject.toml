@@ -17,3 +17,22 @@ dependencies = [
     "python-dotenv>=1.2.4",
     "sentence-transformers>=6.1.0",
 ]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "ruff>=0.6",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py313"
+extend-exclude = ["resources", "goldens/generate_golden.py"]
+
+[tool.ruff.lint]
+# Pyflakes (undefined names, unused imports) + syntax errors. Style rules are
+# left off on purpose so CI flags real bugs, not formatting.
+select = ["F", "E9"]

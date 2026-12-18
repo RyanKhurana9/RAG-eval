@@ -1,101 +1,70 @@
-import json
+"""
+Component-level evaluation of the RETRIEVER, in isolation.
+
+    contextual precision -- are the relevant chunks ranked at the top?
+    contextual recall    -- does the retrieved context cover the ideal answer?
+
+    python -m evals.eval_retriever
+"""
 import random
 
 from deepeval import evaluate
 from deepeval.test_case import LLMTestCase
-from deepeval.metrics import (
-    ContextualRecallMetric,
-    ContextualPrecisionMetric,
-)
+from deepeval.metrics import ContextualRecallMetric, ContextualPrecisionMetric
 from deepeval.models import OllamaModel
-from langchain_ollama import OllamaEmbeddings
 
-from src.retriever import build_retriever
-
-
-# -----------------------------
-# 1. CONFIG
-# -----------------------------
+from evals.harness import load_goldens, summarize_by_metric, print_summary
 
 GOLDEN_PATH = "goldens/retriever_goldens.json"
 THRESHOLD = 0.7
 
-embedding_model = OllamaEmbeddings(
-    model="nomic-embed-text"
-)
-
-judge_model = OllamaModel(
-    model="llama3.1:8b"
-)
+judge_model = OllamaModel(model="llama3.1:8b")
 
 
-# -----------------------------
-# 2. LOAD GOLDENS
-# -----------------------------
+def select_goldens(goldens, sample_size=None, seed=0):
+    """Return all goldens, or a reproducible random sample of them.
 
-with open(GOLDEN_PATH, "r") as f:
-    goldens = json.load(f)
+    A fixed seed keeps the sample identical between baseline and candidate runs,
+    so a regression diff is not polluted by different questions being drawn.
+    """
+    if sample_size is None or sample_size >= len(goldens):
+        return list(goldens)
+    return random.Random(seed).sample(goldens, sample_size)
 
 
-# -----------------------------
-# 3. BUILD RETRIEVER
-# -----------------------------
+def build_test_cases(retriever, goldens):
+    test_cases = []
+    for g in goldens:
+        retrieved = retriever.invoke(g["query"])
+        test_cases.append(
+            LLMTestCase(
+                input=g["query"],
+                expected_output=g["ideal_answer"],
+                actual_output="(generator not evaluated in this run)",
+                retrieval_context=[doc.page_content for doc in retrieved],
+            )
+        )
+    return test_cases
 
-retriever = build_retriever()
 
-test_cases = []
+def run(retriever, sample_size=None, seed=0):
+    goldens = select_goldens(load_goldens(GOLDEN_PATH), sample_size, seed)
+    test_cases = build_test_cases(retriever, goldens)
 
-for g in random.sample(goldens,4):
-
-    retrieved = retriever.invoke(g["query"])
-
-    retrieval_context = [
-        doc.page_content
-        for doc in retrieved
+    metrics = [
+        ContextualPrecisionMetric(threshold=THRESHOLD, model=judge_model, include_reason=True),
+        ContextualRecallMetric(threshold=THRESHOLD, model=judge_model, include_reason=True),
     ]
 
-    test_cases.append(
-        LLMTestCase(
-            input=g["query"],
-            expected_output=g["ideal_answer"],
-            actual_output="(generator not evaluated in this run)",
-            retrieval_context=retrieval_context,
-        )
-    )
+    result = evaluate(test_cases=test_cases, metrics=metrics)
+    return summarize_by_metric(result)
 
 
-# -----------------------------
-# 4. METRICS
-# -----------------------------
-
-metrics = [
-    ContextualPrecisionMetric(
-        threshold=THRESHOLD,
-        model=judge_model,
-        include_reason=True,
-    ),
-
-    ContextualRecallMetric(
-        threshold=THRESHOLD,
-        model=judge_model,
-        include_reason=True,
-    ),
-]
+def run_local():
+    """Standalone convenience: build the reranking retriever, then run."""
+    from src.reranker import RerankingRetriever
+    return run(RerankingRetriever())
 
 
-# -----------------------------
-# 5. EVALUATE
-# -----------------------------
-
-result = evaluate(
-    test_cases=test_cases,
-    metrics=metrics,
-    hyperparameters={
-        "retriever": "reranker",
-        "embedding_model": "nomic-embed-text",
-        "chunk_size": 1000,
-        "top_k": 3,
-        "judge_model": "llama3.1:8b",
-        "golden_set": GOLDEN_PATH,
-    },
-)
+if __name__ == "__main__":
+    print_summary("retriever", run_local())

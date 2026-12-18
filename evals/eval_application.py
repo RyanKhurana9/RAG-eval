@@ -2,15 +2,13 @@ from deepeval import evaluate
 from deepeval.test_case import LLMTestCase, LLMTestCaseParams
 from deepeval.metrics import GEval#Creates a custom metric judged by an LLM using your evaluation instructions
 from deepeval.metrics.g_eval import Rubric#Defines what different score ranges mean.
-from src.rag_pipeline import RAGPipline
+from src.rag_pipeline import RagPipeline
 from evals.harness import load_goldens,summarize_by_metric,print_summary
 from deepeval.models import OllamaModel
 model=OllamaModel(model="llama3.1:8b")
 GOLDEN_PATH="goldens/correctness_goldens.json"
 THRESHOLD=0.7
 
-goldens=load_goldens(GOLDEN_PATH)
-rag=RAGPipline()
 def run(rag):
     # 1. LOAD queries + ideal answers
     goldens = load_goldens(GOLDEN_PATH)
@@ -102,7 +100,7 @@ def run(rag):
 
 def run_local():
     """Standalone convenience: build the pipeline, then run."""
-    return run((RAGPipline()))
+    return run(RagPipeline())
 
 
 if __name__ == "__main__":

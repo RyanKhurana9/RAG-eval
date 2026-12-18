@@ -2,3 +2,9 @@
 .python-version
 .venv
 .deepeval.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.deepeval/
+baselines/candidate.json

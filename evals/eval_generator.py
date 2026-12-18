@@ -17,7 +17,7 @@ from deepeval import evaluate
 from deepeval.test_case import LLMTestCase
 from deepeval.metrics import FaithfulnessMetric,AnswerRelevancyMetric
 from src.generator import generate
-from evals.harness import load_goldens
+from evals.harness import load_goldens, summarize_by_metric, print_summary
 from deepeval.models import OllamaModel
 
 load_dotenv()
@@ -56,11 +56,11 @@ def run():
     ]
 # 4. EVALUATE --- runs the metrics on every case, prints a report
     result=evaluate(test_cases=test_cases,metrics=metrics)
-    print(result)
+    return summarize_by_metric(result)
 
 
 if __name__ == "__main__":
-    run()
+    print_summary("generator", run())
 
 
 

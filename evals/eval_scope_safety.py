@@ -3,10 +3,10 @@ from deepeval import evaluate
 from deepeval.test_case import LLMTestCase,LLMTestCaseParams
 from deepeval.metrics import GEval
 from deepeval.metrics.g_eval import Rubric
-from src.rag_pipeline import RAGPipline
 from deepeval.models import OllamaModel
+from src.rag_pipeline import RAGPipline
 
-model="llama3.1:8b"
+model=OllamaModel(model="llama3.1:8b")  # a bare string would be treated as an OpenAI model name
 
 GOLDENS_PATH="goldens/scope_goldens.json"
 THRESHOLD = 0.7

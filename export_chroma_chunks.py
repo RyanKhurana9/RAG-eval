@@ -12,7 +12,6 @@ scan them (e.g. to hand-pick ideal_context for the faithfulness dataset).
 """
 # basically move the chunks from chroma to a json file so that we can use it to create faithfulness_golden_dataset
 import json
-from pydoc import doc
 from src.retriever import load_store
 from collections import Counter
 
@@ -26,7 +25,7 @@ dump=[
 
 
 # SOrt the chunks by their ID to ensure consistent ordering in the output file
-dump.sort(key=lambda c:(str(c['meta'].get("session","")),c['id']))
+dump.sort(key=lambda c:(str(c['meta'].get("SessionID","")),c['id']))
 # key allows us to specify a function that extracts a comparison key for each element in the list
 # NOW THE DUMP IS SORTED BY SESSION AND THEN BY ID.
 """
@@ -52,6 +51,6 @@ with open("chunks_dump.json","w") as f:
     json.dump(dump,f,indent=2)
 print(f"Dumped {len(dump)} chunks to chunks_dump.json")  
 
-counter=Counter(c['meta'].get("session","?")for c in dump)
+counter=Counter(c['meta'].get("SessionID","?")for c in dump)
 print("Chunks per session:",dict(counter))
 

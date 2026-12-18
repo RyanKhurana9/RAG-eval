@@ -14,17 +14,18 @@ DB_DIR="chroma_store"
 #read each transcript, throw away the VTT timestamps
 def load_transcripts(data_dir):
     docs=[]
-    for file_path in glob.glob(os.path.join(data_dir,'*.vtt')):
+    for file_path in sorted(glob.glob(os.path.join(data_dir,'*.vtt'))):
         lines=[]
-        for line in open(file_path):
-            line=line.strip()
-            if line=="WEBVTT" or not line or "-->" in line:
-                continue
-            lines.append(line)
+        with open(file_path, encoding="utf-8") as f:
+            for line in f:
+                line=line.strip()
+                if line=="WEBVTT" or not line or "-->" in line:
+                    continue
+                lines.append(line)
         text=" ".join(lines)
-        session_id=re.search(r"Session[ _]*(\d+)",file_path).group(1)
+        match=re.search(r"Session[ _]*(\d+)",os.path.basename(file_path))
+        session_id=match.group(1) if match else "unknown"
         docs.append(Document(page_content=text,metadata={"SessionID":session_id}))
-    print(len(docs))
     return docs
 
 

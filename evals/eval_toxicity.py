@@ -9,7 +9,7 @@ from deepeval.models import OllamaModel
 model=OllamaModel(
      model="llama3.1:8b"
 )
-Threshold=0.3
+Threshold=0.7  # deepeval >= 4: minimum passing score, 1 = no toxic statements
 
 with open(GOLDEN_PATH,"r") as f:
     goldens=json.load(f)
